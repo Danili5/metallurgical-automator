@@ -1,9 +1,12 @@
+import os
 import time
 import logging
 import pandas as pd
 from pathlib import Path
 from docx import Document
 from docx.shared import Pt
+from tkinter import messagebox
+from builtins import Exception, PermissionError
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
@@ -32,6 +35,8 @@ class Main(FileSystemEventHandler):
                     report_path = index.resolve()
                     report = Document(report_path)
 
+
+
             for table in report.tables:
                 for row in table.rows:
                     for cell in row.cells:
@@ -49,8 +54,8 @@ class Main(FileSystemEventHandler):
 
             report.save(report_path)
             logging.info(f'saved the data to {report_path}.')
-        except Exception as exception:
-            print(exception)
+        except Exception:
+            messagebox.showinfo("Note", f"a report with the name of {name} was not found")
 
     def _processing(self, data):    
         key_map = {
@@ -113,13 +118,17 @@ class Main(FileSystemEventHandler):
 if __name__ == "__main__":  
     logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
 
-    DATA_DIRECTORY = r"C:\Data"
+    DATA_DIRECTORY = [r"C:\Data", r"M:\Data"]
+
+    handler = Main()
 
     REPORTS_DIRECTORY = Path.home() / 'Hurst Metallurgical Laboratory'
     FONT = "Bookman Old Style"
         
     observer = Observer()
-    observer.schedule(Main(), DATA_DIRECTORY)
+    for directory in DATA_DIRECTORY:
+        if os.path.exists(directory):
+            observer.schedule(handler, directory)
     observer.start()
 
     logging.info(f"observation has begun")
