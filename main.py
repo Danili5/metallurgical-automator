@@ -8,7 +8,7 @@ from tkinter import messagebox
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
-DATA_DIRECTORY = [r"C:\Users\danaz\data", r"C:\Data", r"M:\Data"]
+DATA_DIRECTORY = [r"C:\Data", r"M:\Data"]
 REPORTS_DIRECTORY = Path.home() / "Hurst Metallurgical Laboratory"
 FONT = "Bookman Old Style"
 
@@ -141,6 +141,7 @@ if __name__ == "__main__":
                         logging.warning(f"could not watch {directory}, will retry")
 
             observer.join(5)
+            
     finally:
         observer.stop()
         observer.join()
