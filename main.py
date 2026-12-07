@@ -16,46 +16,46 @@ def _verification(path):
     is_primary = '_2' not in path.stem
 
     if is_file and is_csv and is_primary and Main._is_file_loaded(Main, path):
-        Main._reporting(Main, path.stem, Main._processing(Main, pd.read_csv(path, skiprows=[0,2], index_col=0)))
+        _reporting(path.stem, Main._processing(Main, pd.read_csv(path, skiprows=[0,2], index_col=0)))
+
+def _reporting(name, processed_data):
+    if '_1' in name:
+        name = f'{name.split("_1")[0]}.docx'
+    else:
+        name = f'{name}.docx'
+
+    try:
+        report = None
+        report_path = None
+
+        for index in Path(REPORTS_DIRECTORY).rglob('*.docx'):
+            if name == index.name:
+                report_path = index.resolve()
+                report = Document(report_path)
+
+        for table in report.tables:
+            for row in table.rows:
+                for cell in row.cells:
+                    for paragraph in cell.paragraphs:
+                        text = paragraph.text.strip()
+
+                        if text in processed_data:
+                            paragraph.text = str(processed_data[text])
+                            
+                            for run in paragraph.runs:
+                                run.font.name = FONT
+                                run.font.size = Pt(11)
+                        elif '+' in text:
+                            paragraph.text = ''            
+
+        report.save(report_path)
+        logging.info(f'saved the data to {report_path}.')
+    except Exception:
+        messagebox.showinfo("Note", f"a report with the name of {name} was not found")
 
 class Main(FileSystemEventHandler):
     def on_created(self, event): 
         _verification(Path(event.src_path))
-
-    def _reporting(self, name, processed_data):
-        if '_1' in name:
-            name = f'{name.split("_1")[0]}.docx'
-        else:
-            name = f'{name}.docx'
-
-        try:
-            report = None
-            report_path = None
-
-            for index in Path(REPORTS_DIRECTORY).rglob('*.docx'):
-                if name == index.name:
-                    report_path = index.resolve()
-                    report = Document(report_path)
-
-            for table in report.tables:
-                for row in table.rows:
-                    for cell in row.cells:
-                        for paragraph in cell.paragraphs:
-                            text = paragraph.text.strip()
-
-                            if text in processed_data:
-                                paragraph.text = str(processed_data[text])
-                                
-                                for run in paragraph.runs:
-                                    run.font.name = FONT
-                                    run.font.size = Pt(11)
-                            elif '+' in text:
-                                paragraph.text = ''            
-
-            report.save(report_path)
-            logging.info(f'saved the data to {report_path}.')
-        except Exception:
-            messagebox.showinfo("Note", f"a report with the name of {name} was not found")
 
     def _processing(self, data):    
         key_map = {
