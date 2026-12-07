@@ -10,7 +10,7 @@ from builtins import Exception, PermissionError
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
-def _verification(path):
+def _pipe(path):
     is_file = path.is_file()
     is_csv = path.suffix == '.csv'
     is_primary = '_2' not in path.stem
@@ -100,7 +100,6 @@ def _processing(data):
 
 def _is_file_loaded(data_file, max_attemps = 20):
         attempts = 0
-
         while attempts < max_attemps:
             try:
                 with open(data_file, 'r+'):
@@ -113,7 +112,7 @@ def _is_file_loaded(data_file, max_attemps = 20):
 
 class Main(FileSystemEventHandler):
     def on_created(self, event): 
-        _verification(Path(event.src_path))
+        _pipe(Path(event.src_path))
 
 if __name__ == "__main__":  
     logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
