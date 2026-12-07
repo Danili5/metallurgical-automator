@@ -100,6 +100,7 @@ def _processing(data):
 
 def _is_file_loaded(data_file, max_attemps = 20):
         attempts = 0
+
         while attempts < max_attemps:
             try:
                 with open(data_file, 'r+'):
@@ -119,11 +120,9 @@ if __name__ == "__main__":
 
     DATA_DIRECTORY = [r"C:\Users\danaz\data", r"C:\Data", r"M:\Data"]
     REPORTS_DIRECTORY = Path.home() / 'Hurst Metallurgical Laboratory'
-
     FONT = "Bookman Old Style"
-
     handler = Main()
-        
+    
     observer = Observer()
     for directory in DATA_DIRECTORY:
         if os.path.exists(directory):
