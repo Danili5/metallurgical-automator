@@ -10,15 +10,17 @@ from builtins import Exception, PermissionError
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
+def _verification(path):
+    is_file = path.is_file()
+    is_csv = path.suffix == '.csv'
+    is_primary = '_2' not in path.stem
+
+    if is_file and is_csv and is_primary and Main._is_file_loaded(Main, path):
+        Main._reporting(Main, path.stem, Main._processing(Main, pd.read_csv(path, skiprows=[0,2], index_col=0)))
+
 class Main(FileSystemEventHandler):
     def on_created(self, event): 
-        path = Path(event.src_path)
-        is_file = path.is_file()
-        is_csv = path.suffix == '.csv'
-        is_primary = '_2' not in path.stem
-
-        if is_file and is_csv and is_primary and self._is_file_loaded(path):
-            self._reporting(path.stem, self._processing(pd.read_csv(path, skiprows=[0,2], index_col=0)))
+        _verification(Path(event.src_path))
 
     def _reporting(self, name, processed_data):
         if '_1' in name:
