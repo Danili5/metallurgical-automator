@@ -123,6 +123,7 @@ if __name__ == "__main__":
     FONT = "Bookman Old Style"
     handler = Main()
     
+    
     observer = Observer()
     for directory in DATA_DIRECTORY:
         if os.path.exists(directory):
@@ -130,7 +131,6 @@ if __name__ == "__main__":
     observer.start()
 
     logging.info(f"observation has begun")
-
     try:
         while observer.is_alive():
             observer.join(1)
