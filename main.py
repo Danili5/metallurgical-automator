@@ -1,4 +1,3 @@
-import os
 import time
 import logging
 import pandas as pd
@@ -6,12 +5,11 @@ from pathlib import Path
 from docx import Document
 from docx.shared import Pt
 from tkinter import messagebox
-from builtins import Exception, PermissionError
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
 DATA_DIRECTORY = [r"C:\Users\danaz\data", r"C:\Data", r"M:\Data"]
-REPORTS_DIRECTORY = Path.home() / 'Hurst Metallurgical Laboratory'
+REPORTS_DIRECTORY = Path.home() / "Hurst Metallurgical Laboratory"
 FONT = "Bookman Old Style"
 
 def _pipe(path):
@@ -53,7 +51,9 @@ def _reporting(name, processed_data):
                             paragraph.text = ''            
 
         report.save(report_path)
+
         logging.info(f'saved the data to {report_path}.')
+
     except Exception:
         messagebox.showinfo("Note", f"a report with the name of {name} was not found")
 
@@ -93,47 +93,54 @@ def _processing(data):
                     sub_value = round(sub_value)
 
                     processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
-                elif key in '+AREA':
-                    sub_value = round(sub_value, 3)
-                    
-                    processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
+                elif key == '+AREA':
+                    processed_data[f'{key}{sub_key}+'] = f'{sub_value:,.3f}'
                 else:
                     processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
-                    
+    
     return processed_data
 
-def _is_file_loaded(data_file, max_attemps = 20):
-        attempts = 0
+def _is_file_loaded(data_file, max_attempts = 20):
+    attempts = 0
 
-        while attempts < max_attemps:
-            try:
-                with open(data_file, 'r+'):
-                    return True
-            except (PermissionError, FileNotFoundError, IOError):
-                attempts += 1
-                time.sleep(0.5)
+    while attempts < max_attempts:
+        try:
+            with open(data_file, 'r+'):
+                return True
+        except (PermissionError, FileNotFoundError, IOError):
+            attempts += 1
+            time.sleep(0.5)
 
-        return False
+    return False
 
-class Main(FileSystemEventHandler):
+class Event(FileSystemEventHandler):
     def on_created(self, event): 
-        _pipe(Path(event.src_path))
+        try:
+            _pipe(Path(event.src_path))
+        except Exception:
+            logging.exception(f"failed on {event.src_path}")
 
 if __name__ == "__main__":  
     logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
 
-    handler = Main()
-
+    handler = Event()
     observer = Observer()
-    for directory in DATA_DIRECTORY:
-        if os.path.exists(directory):
-            observer.schedule(handler, directory)
     observer.start()
+    logging.info("observation has begun")
 
-    logging.info(f"observation has begun")
+    watched = {}
+
     try:
         while observer.is_alive():
-            observer.join(1)
+            for directory in DATA_DIRECTORY:
+                if directory not in watched and Path(directory).is_dir():
+                    try:
+                        watched[directory] = observer.schedule(handler, directory)
+                        logging.info(f"watching {directory}")
+                    except OSError:
+                        logging.warning(f"could not watch {directory}, will retry")
+
+            observer.join(5)
     finally:
         observer.stop()
         observer.join()
