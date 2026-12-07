@@ -122,7 +122,6 @@ if __name__ == "__main__":
     FONT = "Bookman Old Style"
 
     handler = Main()
-    print(handler)
         
     observer = Observer()
     for directory in DATA_DIRECTORY:
