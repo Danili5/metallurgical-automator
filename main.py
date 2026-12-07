@@ -15,8 +15,8 @@ def _verification(path):
     is_csv = path.suffix == '.csv'
     is_primary = '_2' not in path.stem
 
-    if is_file and is_csv and is_primary and Main._is_file_loaded(Main, path):
-        _reporting(path.stem, Main._processing(Main, pd.read_csv(path, skiprows=[0,2], index_col=0)))
+    if is_file and is_csv and is_primary and _is_file_loaded(path):
+        _reporting(path.stem, _processing(pd.read_csv(path, skiprows=[0,2], index_col=0)))
 
 def _reporting(name, processed_data):
     if '_1' in name:
@@ -53,56 +53,52 @@ def _reporting(name, processed_data):
     except Exception:
         messagebox.showinfo("Note", f"a report with the name of {name} was not found")
 
-class Main(FileSystemEventHandler):
-    def on_created(self, event): 
-        _verification(Path(event.src_path))
+def _processing(data):    
+    key_map = {
+        'Initial area at Area reduction': '+AREA',
+        'Area': '+AREA',
+        'Force at Yield (Offset 0.2 %)': '+YIELD',
+        'Tensile stress at Yield (Offset 0.2 %)': '+S2',
+        'Tensile stress at Maximum Force': '+S1',
+        'Maximum Tensile stress': '+S1',
+        'Force at Maximum Tensile stress': '+ULT',
+        'Maximum Force': '+ULT',
+        'Elongation after fracture': '+E',
+        'Reduction of area at Area reduction': '+RA'
+    }
 
-    def _processing(self, data):    
-        key_map = {
-            'Initial area at Area reduction': '+AREA',
-            'Area': '+AREA',
-            'Force at Yield (Offset 0.2 %)': '+YIELD',
-            'Tensile stress at Yield (Offset 0.2 %)': '+S2',
-            'Tensile stress at Maximum Force': '+S1',
-            'Maximum Tensile stress': '+S1',
-            'Force at Maximum Tensile stress': '+ULT',
-            'Maximum Force': '+ULT',
-            'Elongation after fracture': '+E',
-            'Reduction of area at Area reduction': '+RA'
-        }
+    data = data.rename(columns=key_map)
+    placeholders = set(key_map.values())
+    valid_columns = [column for column in data.columns if column in placeholders]
+    data = data[valid_columns]
+    data = data.to_dict()
+    processed_data = dict()
 
-        data = data.rename(columns=key_map)
-        placeholders = set(key_map.values())
-        valid_columns = [column for column in data.columns if column in placeholders]
-        data = data[valid_columns]
-        data = data.to_dict()
-        processed_data = dict()
-
-        for key, value in data.items():
-            for sub_key, sub_value in value.items():
-                    if key in ['+S1', '+S2']:
-                        if sub_value < 50000:
-                            sub_value = round(sub_value/100) * 100
-                        elif sub_value < 100000:
-                            sub_value = round(sub_value/500) * 500
-                        else:
-                            sub_value = round(sub_value/1000) * 1000
-
-                        processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
-                    elif key in ['+E', '+RA']:
-                        sub_value = round(sub_value)
-
-                        processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
-                    elif key in '+AREA':
-                        sub_value = round(sub_value, 3)
-                        
-                        processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
+    for key, value in data.items():
+        for sub_key, sub_value in value.items():
+                if key in ['+S1', '+S2']:
+                    if sub_value < 50000:
+                        sub_value = round(sub_value/100) * 100
+                    elif sub_value < 100000:
+                        sub_value = round(sub_value/500) * 500
                     else:
-                        processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
-                        
-        return processed_data
+                        sub_value = round(sub_value/1000) * 1000
 
-    def _is_file_loaded(self, data_file, max_attemps = 20):
+                    processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
+                elif key in ['+E', '+RA']:
+                    sub_value = round(sub_value)
+
+                    processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
+                elif key in '+AREA':
+                    sub_value = round(sub_value, 3)
+                    
+                    processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
+                else:
+                    processed_data[f'{key}{sub_key}+'] = f'{sub_value:,}'
+                    
+    return processed_data
+
+def _is_file_loaded(data_file, max_attemps = 20):
         attempts = 0
 
         while attempts < max_attemps:
@@ -114,6 +110,10 @@ class Main(FileSystemEventHandler):
                 time.sleep(0.5)
 
         return False
+
+class Main(FileSystemEventHandler):
+    def on_created(self, event): 
+        _verification(Path(event.src_path))
 
 if __name__ == "__main__":  
     logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
