@@ -126,6 +126,7 @@ if __name__ == "__main__":
     handler = Event()
     observer = Observer()
     observer.start()
+    
     logging.info("observation has begun")
 
     watched = {}
