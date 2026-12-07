@@ -35,8 +35,6 @@ class Main(FileSystemEventHandler):
                     report_path = index.resolve()
                     report = Document(report_path)
 
-
-
             for table in report.tables:
                 for row in table.rows:
                     for cell in row.cells:
@@ -118,12 +116,13 @@ class Main(FileSystemEventHandler):
 if __name__ == "__main__":  
     logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
 
-    DATA_DIRECTORY = [r"C:\Data", r"M:\Data"]
+    DATA_DIRECTORY = [r"C:\Users\danaz\data", r"C:\Data", r"M:\Data"]
+    REPORTS_DIRECTORY = Path.home() / 'Hurst Metallurgical Laboratory'
+
+    FONT = "Bookman Old Style"
 
     handler = Main()
-
-    REPORTS_DIRECTORY = Path.home() / 'Hurst Metallurgical Laboratory'
-    FONT = "Bookman Old Style"
+    print(handler)
         
     observer = Observer()
     for directory in DATA_DIRECTORY:
