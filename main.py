@@ -122,6 +122,8 @@ if __name__ == "__main__":
     REPORTS_DIRECTORY = Path.home() / 'Hurst Metallurgical Laboratory'
     FONT = "Bookman Old Style"
     handler = Main()
+
+
     
     
     observer = Observer()
