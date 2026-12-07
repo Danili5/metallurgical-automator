@@ -10,6 +10,10 @@ from builtins import Exception, PermissionError
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
+DATA_DIRECTORY = [r"C:\Users\danaz\data", r"C:\Data", r"M:\Data"]
+REPORTS_DIRECTORY = Path.home() / 'Hurst Metallurgical Laboratory'
+FONT = "Bookman Old Style"
+
 def _pipe(path):
     is_file = path.is_file()
     is_csv = path.suffix == '.csv'
@@ -23,11 +27,6 @@ def _reporting(name, processed_data):
         name = f'{name.split("_1")[0]}.docx'
     else:
         name = f'{name}.docx'
-
-
-
-
-
 
     try:
         report = None
@@ -123,16 +122,8 @@ class Main(FileSystemEventHandler):
 if __name__ == "__main__":  
     logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
 
-    DATA_DIRECTORY = [r"C:\Users\danaz\data", r"C:\Data", r"M:\Data"]
-    REPORTS_DIRECTORY = Path.home() / 'Hurst Metallurgical Laboratory'
-    FONT = "Bookman Old Style"
     handler = Main()
 
-
-
-
-    
-    
     observer = Observer()
     for directory in DATA_DIRECTORY:
         if os.path.exists(directory):
