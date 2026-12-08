@@ -80,7 +80,6 @@ def _reporting(name, processed_data):
     except Exception as error:
         ctypes.windll.user32.MessageBoxW(0, str(error), "Report Automator", 0x10)
 
-
 def _processing(data):    
     key_map = {
         'Initial area at Area reduction': '+AREA',
@@ -146,6 +145,7 @@ class Event(FileSystemEventHandler):
             logging.exception(f"failed on {event.src_path}")
         finally:
             pythoncom.CoUninitialize()
+
 
 if __name__ == "__main__":  
     logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
