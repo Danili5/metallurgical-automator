@@ -9,7 +9,6 @@ import win32com.client as win32
 from pathlib import Path
 from docx import Document
 from docx.shared import Pt
-
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
