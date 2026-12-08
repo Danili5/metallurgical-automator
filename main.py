@@ -130,6 +130,7 @@ def _is_file_loaded(data_file, max_attempts = 20):
         try:
             with open(data_file, 'r+'):
                 return True
+            
         except (PermissionError, FileNotFoundError, IOError):
             attempts += 1
             time.sleep(0.5)
