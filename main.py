@@ -4,8 +4,8 @@ import ctypes
 import logging
 import tempfile
 import pythoncom
-import win32com.client as win32
 import pandas as pd
+import win32com.client as win32
 from pathlib import Path
 from docx import Document
 from docx.shared import Pt
