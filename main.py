@@ -1,14 +1,19 @@
 import time
+import shutil
+import ctypes
 import logging
+import tempfile
+import pythoncom
+import win32com.client as win32
 import pandas as pd
 from pathlib import Path
 from docx import Document
 from docx.shared import Pt
-from tkinter import messagebox
+
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
-DATA_DIRECTORY = [r"C:\Data", r"M:\Data"]
+DATA_DIRECTORY = [r"C:\Users\danaz\data", r"C:\Data", r"M:\Data"]
 REPORTS_DIRECTORY = Path.home() / "Hurst Metallurgical Laboratory"
 FONT = "Bookman Old Style"
 
@@ -29,12 +34,24 @@ def _reporting(name, processed_data):
     try:
         report = None
         report_path = None
+        word_doc = None
+        copy_path = Path(tempfile.gettempdir()) / name
 
         for index in Path(REPORTS_DIRECTORY).rglob('*.docx'):
             if name == index.name:
                 report_path = index.resolve()
-                report = Document(report_path)
+                try:
+                    report = Document(report_path)
+                except PermissionError:
+                    shutil.copy2(report_path, copy_path)
+                    report = Document(copy_path)
+                    word = win32.GetActiveObject("Word.Application")
+                    word_doc = next(d for d in word.Documents if d.Name == name)
 
+        if report is None:
+            ctypes.windll.user32.MessageBoxW(0, f"file by the name of {name} was not found.", "Report Automator", 0x10)
+            return 
+        
         for table in report.tables:
             for row in table.rows:
                 for cell in row.cells:
@@ -50,12 +67,20 @@ def _reporting(name, processed_data):
                         elif '+' in text:
                             paragraph.text = ''            
 
-        report.save(report_path)
+        if word_doc:
+            report.save(copy_path)
+            word_doc.Content.Delete()
+            word_doc.Content.InsertFile(str(copy_path))
+            word_doc.Save()
+            copy_path.unlink(missing_ok=True)
+        else:
+            report.save(report_path)
 
         logging.info(f'saved the data to {report_path}.')
 
-    except Exception:
-        messagebox.showinfo("Note", f"a report with the name of {name} was not found")
+    except Exception as error:
+        ctypes.windll.user32.MessageBoxW(0, str(error), "Report Automator", 0x10)
+
 
 def _processing(data):    
     key_map = {
@@ -115,10 +140,13 @@ def _is_file_loaded(data_file, max_attempts = 20):
 
 class Event(FileSystemEventHandler):
     def on_created(self, event): 
+        pythoncom.CoInitialize()
         try:
             _pipe(Path(event.src_path))
         except Exception:
             logging.exception(f"failed on {event.src_path}")
+        finally:
+            pythoncom.CoUninitialize()
 
 if __name__ == "__main__":  
     logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
@@ -142,7 +170,6 @@ if __name__ == "__main__":
                         logging.warning(f"could not watch {directory}, will retry")
 
             observer.join(5)
-            
     finally:
         observer.stop()
         observer.join()
