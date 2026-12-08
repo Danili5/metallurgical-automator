@@ -12,7 +12,7 @@ from docx.shared import Pt
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
-DATA_DIRECTORY = [r"C:\Users\danaz\data", r"C:\Data", r"M:\Data"]
+DATA_DIRECTORY = [r"C:\Data", r"M:\Data"]
 REPORTS_DIRECTORY = Path.home() / "Hurst Metallurgical Laboratory"
 FONT = "Bookman Old Style"
 
