@@ -136,6 +136,7 @@ def _is_file_loaded(data_file, max_attempts = 20):
 
     return False
 
+
 class Event(FileSystemEventHandler):
     def on_created(self, event): 
         pythoncom.CoInitialize()
