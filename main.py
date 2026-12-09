@@ -12,7 +12,7 @@ from docx.shared import Pt
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
-DATA_DIRECTORY = [r"C:\Users\danaz\data", r"C:\Data", r"M:\Data"]
+DATA_DIRECTORY = [r"C:\Data", r"M:\Data"]
 REPORTS_DIRECTORY = Path.home() / "Hurst Metallurgical Laboratory"
 FONT = "Bookman Old Style"
 
@@ -80,7 +80,6 @@ def _reporting(name, processed_data):
     except Exception as error:
         ctypes.windll.user32.MessageBoxW(0, str(error), "Report Automator", 0x10)
 
-
 def _processing(data):    
     key_map = {
         'Initial area at Area reduction': '+AREA',
@@ -131,11 +130,13 @@ def _is_file_loaded(data_file, max_attempts = 20):
         try:
             with open(data_file, 'r+'):
                 return True
+            
         except (PermissionError, FileNotFoundError, IOError):
             attempts += 1
             time.sleep(0.5)
 
     return False
+
 
 class Event(FileSystemEventHandler):
     def on_created(self, event): 
@@ -146,6 +147,7 @@ class Event(FileSystemEventHandler):
             logging.exception(f"failed on {event.src_path}")
         finally:
             pythoncom.CoUninitialize()
+
 
 if __name__ == "__main__":  
     logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
