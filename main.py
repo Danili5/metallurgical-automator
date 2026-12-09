@@ -12,7 +12,7 @@ from docx.shared import Pt
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 
-DATA_DIRECTORY = [r"C:\Data", r"M:\Data"]
+DATA_DIRECTORY = [r"M:\Data"]
 REPORTS_DIRECTORY = Path.home() / "Hurst Metallurgical Laboratory"
 FONT = "Bookman Old Style"
 
@@ -149,28 +149,77 @@ class Event(FileSystemEventHandler):
             pythoncom.CoUninitialize()
 
 
-if __name__ == "__main__":  
-    logging.basicConfig(level=logging.INFO, format="> %(message)s at %(asctime)s.", datefmt="%H:%M:%S")
+def _create_observer(handler, directories, watched):
+    obs = Observer()
+    obs.start()
+    watched.clear()
+    for directory in directories:
+        try:
+            if Path(directory).is_dir():
+                watched[directory] = obs.schedule(handler, directory)
+                logging.info(f"watching {directory}")
+        except OSError:
+            logging.warning(f"could not access {directory}, will retry")
+            
+    return obs
+
+
+if __name__ == "__main__":
+    logging.basicConfig(
+        level=logging.INFO,
+        format="> %(message)s at %(asctime)s.",
+        datefmt="%H:%M:%S",
+    )
 
     handler = Event()
-    observer = Observer()
-    observer.start()
-    
+    watched = {}
+    observer = _create_observer(handler, DATA_DIRECTORY, watched)
     logging.info("observation has begun")
 
-    watched = {}
-
     try:
-        while observer.is_alive():
+        while True:
+            observer.join(5)
+            
+            if not observer.is_alive():
+                logging.warning("observer stopped; restarting...")
+                try:
+                    observer.stop()
+                    observer.join(timeout=2)
+                except Exception:
+                    pass
+                observer = _create_observer(handler, DATA_DIRECTORY, watched)
+                continue
+
             for directory in DATA_DIRECTORY:
-                if directory not in watched and Path(directory).is_dir():
+                try:
+                    is_available = Path(directory).is_dir()
+                except OSError:
+                    is_available = False
+
+                if not is_available and directory in watched:
+                    logging.warning(f"lost access to {directory}; resetting watch")
+                    try:
+                        observer.unschedule(watched.pop(directory))
+                    except Exception:
+                        watched.pop(directory, None)
+
+                    try:
+                        observer.stop()
+                        observer.join(timeout=2)
+                    except Exception:
+                        pass
+                    observer = _create_observer(handler, DATA_DIRECTORY, watched)
+                    break
+
+                if is_available and directory not in watched:
                     try:
                         watched[directory] = observer.schedule(handler, directory)
                         logging.info(f"watching {directory}")
                     except OSError:
                         logging.warning(f"could not watch {directory}, will retry")
-
-            observer.join(5)
     finally:
-        observer.stop()
-        observer.join()
+        try:
+            observer.stop()
+            observer.join(timeout=5)
+        except Exception:
+            pass
